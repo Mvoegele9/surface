@@ -45,7 +45,8 @@ p { margin: 0; }
 .stage { min-height: 100%; display: flex; align-items: center; justify-content: center; gap: 40px; padding: 28px 16px; }
 .phone { position: relative; width: 390px; height: 820px; max-height: calc(100vh - 56px); border-radius: 48px; background: var(--frame); padding: 12px; box-shadow: 0 40px 80px -40px rgba(15,26,46,.55); flex: none; }
 .screen { position: relative; height: 100%; border-radius: 38px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
-.demo { width: 300px; display: grid; gap: 16px; align-content: start; }
+.demo { width: 300px; display: grid; gap: 16px; align-content: start; max-height: calc(100vh - 56px); overflow-y: auto; padding-right: 4px; }
+.ad-card video { max-height: 260px; object-fit: contain; }
 .demo h2 { font-size: 1.5rem; }
 .demo p { color: var(--muted); font-size: .92rem; }
 .demo .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
@@ -233,6 +234,10 @@ input:focus, select:focus { outline: 2px solid var(--blue); border-color: transp
 .lock .lk-foot button { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; cursor: pointer; }
 .lock .home-bar { width: 130px; height: 5px; border-radius: 9px; background: rgba(255,255,255,.85); }
 .on-lock .status { color: #fff; z-index: 41; }
+
+.ad-card video { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; background: #F6F3EC; }
+.ad-sheet video { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; background: #F6F3EC; }
+.ad-row { display: flex; gap: 8px; }
 </style>
 </head>
 <body>
@@ -266,6 +271,10 @@ input:focus, select:focus { outline: 2px solid var(--blue); border-color: transp
   <aside class="demo" aria-label="Prototype controls">
     <svg class="mark" style="width:40px;height:40px"><use href="#i-mark"/></svg>
     <h2>Surface prototype</h2>
+    <div class="card ad-card">
+      <video id="side-ad" src="surface-ad-short.mp4" autoplay muted loop playsinline preload="auto" aria-label="12-second Surface ad"></video>
+      <div class="ad-row"><button class="btn" type="button" data-act="side-sound" id="side-sound">Sound on</button></div>
+    </div>
     <p>This is a working demo with sample emails. Nothing connects to a real inbox yet, and everything you change is saved in this browser only.</p>
     <div class="card">
       <h3>Try it</h3>
@@ -518,6 +527,7 @@ function renderSetup() {
         <h1>Never miss an important email again.</h1>
         <p class="lead">Surface watches your school and personal inboxes and tells you the moment something important arrives.</p>
         <button class="btn primary block" data-act="next">Get started</button>
+        <button class="btn ghost block" data-act="watch-ad">Watch the 12-second ad</button>
         <p class="fine">Free · Works with school Outlook and Gmail</p>
       </div></div>`;
     return;
@@ -690,6 +700,9 @@ function renderSettings() {
           : '<p class="note">Nothing yet. When you mark an email important or not important, the choice shows up here so you can undo it.</p>'}
         ${S.learned.length ? `<p class="note">Keywords you added from corrections: ${S.learned.map(esc).join(', ')}. Remove them under Keywords.</p>` : ''}
       </div>
+      <div class="sect"><h3>About Surface</h3>
+        <div class="line-row"><div class="meta"><b>Watch the ad</b><span>12 seconds · the professor's email, rescued</span></div><button class="mini" data-act="watch-ad">Play</button></div>
+      </div>
       <div class="sect"><h3>Prototype</h3>
         <div class="line-row"><div class="meta"><b>Simulate new email</b><span>Delivers the next sample email</span></div><button class="mini" data-act="simulate">Send</button></div>
         <div class="line-row"><div class="meta"><b>Start over</b><span>Clears everything and runs setup again</span></div><button class="mini" data-act="reset" style="color:var(--bad)">Reset</button></div>
@@ -702,7 +715,7 @@ function renderSettings() {
    6. SHEETS, BANNER, TOAST
    ===================================================================== */
 function sheet(html) { $('sheet').innerHTML = html; $('scrim').hidden = false; $('sheet').querySelector('button, input')?.focus(); }
-function closeSheet() { $('scrim').hidden = true; $('sheet').innerHTML = ''; }
+function closeSheet() { $('sheet').querySelector('video')?.pause(); $('scrim').hidden = true; $('sheet').innerHTML = ''; }
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) closeSheet(); });
 
 let toastTimer;
@@ -882,6 +895,19 @@ document.addEventListener('click', e => {
     case 'simulate-locked': hideLock(); simulate(true); break;
     case 'lock-preview': showLock(lockSample()); break;
     case 'lock-close': hideLock(); break;
+    case 'watch-ad':
+      sheet(`<div class="ad-sheet"><video id="sheet-ad" src="surface-ad-short.mp4" autoplay playsinline loop controls preload="auto" aria-label="12-second Surface ad"></video></div>
+        <h2>Never miss an important email again.</h2>
+        <div class="acts"><button class="btn primary block" data-act="close-ad">Close</button></div>`);
+      { const v = $('sheet-ad'); v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+      break;
+    case 'close-ad': { const v = $('sheet-ad'); if (v) v.pause(); closeSheet(); break; }
+    case 'side-sound': {
+      const v = $('side-ad'); v.muted = !v.muted;
+      if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); }
+      el.textContent = v.muted ? 'Sound on' : 'Sound off';
+      break;
+    }
     case 'lock-open': hideLock(); closeSheet(); if (!S.setupDone) { toast('Finish setup to open emails'); break; } openMail(el.dataset.id); break;
     case 'reset':
       sheet(`<h2>Start over?</h2><p>This clears your people, keywords and corrections and runs setup again.</p>
