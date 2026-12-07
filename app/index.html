@@ -196,7 +196,8 @@ input:focus, select:focus { outline: 2px solid var(--blue); border-color: transp
 .perm { display: grid; gap: 8px; background: var(--bg); border-radius: 14px; padding: 14px; font-size: .9rem; }
 .perm div { display: flex; gap: 10px; align-items: center; }
 .toast { position: absolute; left: 50%; bottom: 26px; z-index: 25; transform: translate(-50%, 160%); background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: 14px; font-size: .88rem; font-weight: 600; display: flex; gap: 14px; align-items: center; transition: transform .3s; max-width: calc(100% - 32px); }
-.toast.show { transform: translate(-50%, 0); }
+.toast { visibility: hidden; transition: transform .3s, visibility 0s linear .3s; }
+.toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform .3s, visibility 0s; }
 .toast button { background: none; border: 0; color: var(--orange); font-weight: 800; cursor: pointer; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .banner, .toast, .toggle::after { transition: none; } }
 
